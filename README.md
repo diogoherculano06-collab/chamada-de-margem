@@ -24,7 +24,7 @@ carteira = soma das posições × (1 + retorno da classe)
 dívida   = dívida × (1 + CDI) × (1 + spread)^(1/12)
 ```
 
-A CDI + 4%, só o spread custa R$ 0,9 milhão por trimestre, ou 9% do capital inicial. Ficar parado no caixa adia a quebra, mas não evita. O risco que salva é o mesmo que quebra.
+A CDI + 4%, só o spread custa R$ 0,9 milhão por trimestre, ou 9% do capital inicial. Quem fica parado no caixa sobrevive a um spread baixo, mas sem lucro, e a CDI + 8% quebra sempre.
 
 A tabela mostra quantas rodadas cada tipo de jogador sobrevive, em 10 mil simulações por célula com o mesmo motor do jogo (`node analise/dificuldade.mjs 10000`):
 
