@@ -43,8 +43,8 @@ As regras existem duas vezes: em JavaScript, em `site/motor.js`, e em Python, em
 
 | Classe | Fonte |
 |---|---|
-| CDI, dólar, Ibovespa até 2003 | Banco Central (SGS 4391, 3696 e 7832) |
-| Ibovespa e IMA-B desde 2004 | Mais Retorno |
+| CDI, dólar, Ibovespa até agosto de 2019 | Banco Central (SGS 4391, 3696 e 7832) |
+| Ibovespa desde setembro de 2019, IMA-B | Mais Retorno |
 | Ouro | Banco Mundial, média mensal em dólar convertida para reais |
 | Petróleo Brent | EIA, média mensal em dólar convertida para reais |
 | S&P 500 de 1929, 1973 e 1987 | Robert Shiller, média mensal |
