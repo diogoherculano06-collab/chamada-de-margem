@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bata o CDI</title>
+  <meta name="description" content="Roguelike de mercado financeiro com crises reais: capte a CDI + spread, monte a carteira e sobreviva a 12 trimestres da história.">
+  <meta name="author" content="Diogo Domingos">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23101418'/%3E%3Cpath d='M3 5l4 3 3-2 3 6' fill='none' stroke='%23ffd84a' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="estilo.css">
+  <script type="module" src="tela.js"></script>
+</head>
+<body>
+  <header class="largura topo">
+    <div>
+      <h1>Bata o CDI</h1>
+      <p class="apagado">Capte a CDI + spread e sobreviva a crises reais</p>
+    </div>
+    <p id="qual" class="apagado"></p>
+  </header>
+
+  <main class="largura">
+    <div class="mesa" id="mesa">
+      <section class="grafico" aria-label="Situação da mesa">
+        <dl class="placar" id="placar"></dl>
+        <svg id="grafico" role="img" aria-label="Capital ao longo da rodada"></svg>
+        <p id="legenda" class="apagado"></p>
+      </section>
+      <section id="painel" aria-live="polite"></section>
+    </div>
+
+    <section id="diario" aria-label="Diário da rodada" hidden>
+      <h3>Diário da rodada</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Trimestre</th>
+            <th>O que aconteceu</th>
+            <th>Alocação</th>
+            <th class="direita">Carteira</th>
+            <th class="direita">Passivo</th>
+            <th class="direita">Capital</th>
+          </tr>
+        </thead>
+        <tbody id="linhas"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer class="largura apagado">
+    <p>
+      <b>De onde vêm os números.</b>
+      Cada evento é um trimestre real, com os retornos mensais da época.
+      CDI, dólar e Ibovespa até 2003: Banco Central. Ibovespa e IMA-B desde 2004: Mais Retorno.
+      Ouro (Banco Mundial) e petróleo Brent (EIA): médias mensais em dólar, convertidas para reais.
+      O IMA-B começa em 2004, então nos eventos anteriores a classe Inflação rende o CDI.
+      Em 1929, 1973 e 1987, a bolsa é o S&amp;P 500 da época (Robert Shiller), com média mensal, e o CDI é o de hoje.
+      Sem impostos nem custos de transação. Jogo educativo, não é recomendação de investimento.
+    </p>
+    <p>Feito por Diogo Domingos. <a href="https://github.com/diogoherculano06-collab/bata-o-cdi">Código no GitHub</a>.</p>
+  </footer>
+</body>
+</html>
