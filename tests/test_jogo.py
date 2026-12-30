@@ -11,7 +11,8 @@ import pytest
 
 from .regras import EVENTOS, SITE, crises_que_quebram, joga
 
-sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
+playwright = pytest.importorskip("playwright.sync_api")
+expect, sync_playwright = playwright.expect, playwright.sync_playwright
 TELAS = {"celular": (375, 800), "tablet": (720, 900), "computador": (1280, 860)}
 
 
@@ -128,15 +129,17 @@ def test_tela_e_prova_real_chegam_ao_mesmo_capital(navegador, endereco, tela, sp
 
 
 def test_pregao_animado_para_no_capital_certo(navegador, endereco):
-    """Com animação ligada, o contador corre os três meses e para no valor da prova real."""
-    contexto = navegador.new_context()
+    """No celular, com animação: o resultado fica à vista e o contador para no valor da prova real."""
+    contexto = navegador.new_context(viewport={"width": 390, "height": 720})
     pagina = contexto.new_page()
     pagina.goto(endereco)
     pagina.click("[data-acao=rodada-do-dia]")
     pagina.locator("[data-acao=recurso]").first.click()
-    pagina.locator("#peso-bolsa").fill("30")
+    for _ in range(6):
+        pagina.click("[aria-label='Comprar Bolsa']")
     pagina.click("[data-acao=fecha]")
     pagina.wait_for_selector("[data-acao=pula]")
+    expect(pagina.locator("#resultado")).to_be_in_viewport()
     pagina.wait_for_selector("[data-acao=segue]", timeout=8000)
     capital = joga(estado_salvo(pagina)["partida"])[1][-1]
     assert int(re.sub(r"\D", "", pagina.inner_text("#capital"))) == pytest.approx(capital * 1e6, abs=1)

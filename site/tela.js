@@ -564,8 +564,7 @@ function segue() {
 
 /** Em tela estreita, a página rola: cada fase começa com a conta no alto. */
 function sobe() {
-  const topo = innerWidth < 900 ? $('#mesa').getBoundingClientRect().top + scrollY : 0;
-  scrollTo({ top: topo, behavior: semMovimento.matches ? 'auto' : 'smooth' });
+  scrollTo(0, innerWidth < 900 ? $('#mesa').getBoundingClientRect().top + scrollY : 0);
 }
 
 // ---------- entrar e sair

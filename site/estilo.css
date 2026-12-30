@@ -33,7 +33,7 @@ body {
   font: 400 15px/1.45 Archivo, Verdana, sans-serif;
   font-variant-numeric: tabular-nums;
 }
-body.dentro { background: var(--fundo); }
+body.dentro { background: var(--fundo); overflow-anchor: none; } /* a rolagem é decidida a cada fase, em tela.js */
 h1, h2, h3, p, dl, dd, ol, ul, figure, fieldset { margin: 0; padding: 0; border: 0; list-style: none; }
 button, input { font: inherit; color: inherit; }
 button { touch-action: manipulation; cursor: pointer; }
