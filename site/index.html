@@ -4,61 +4,140 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bata o CDI</title>
-  <meta name="description" content="Roguelike de mercado financeiro com crises reais: capte a CDI + spread, monte a carteira e sobreviva a 12 trimestres da história.">
+  <meta name="description" content="Opere R$ 100 milhões em um home broker com crises reais. Só R$ 10 milhões são seus: renda mais que a dívida por 12 trimestres da história ou a mesa quebra.">
   <meta name="author" content="Diogo Domingos">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23101418'/%3E%3Cpath d='M3 5l4 3 3-2 3 6' fill='none' stroke='%23ffd84a' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap">
+  <meta name="theme-color" content="#113a4b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Bata o CDI">
+  <meta property="og:description" content="R$ 100 milhões na sua mesa, e só 10 são seus. Sobreviva a 12 trimestres da história real.">
+  <meta property="og:url" content="https://bata-o-cdi-diogo.vercel.app">
+  <meta property="og:image" content="https://bata-o-cdi-diogo.vercel.app/img/previa.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23113a4b'/%3E%3Cpath d='M11 5v22M21 4v21' stroke='%23eaf0f2' stroke-width='2'/%3E%3Crect x='7.5' y='10' width='7' height='11' fill='%2345c98a'/%3E%3Crect x='17.5' y='8' width='7' height='12' fill='%23e5635f'/%3E%3C/svg%3E">
+  <link rel="preload" href="fontes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="eventos.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="estilo.css">
+  <link rel="modulepreload" href="motor.js">
+  <link rel="modulepreload" href="formatos.js">
+  <link rel="modulepreload" href="graficos.js">
+  <link rel="modulepreload" href="som.js">
   <script type="module" src="tela.js"></script>
 </head>
 <body>
-  <header class="largura topo">
-    <div>
-      <h1>Bata o CDI</h1>
-      <p class="apagado">Capte a CDI + spread e sobreviva a crises reais</p>
+
+<div class="janela">
+  <div class="barra" aria-hidden="true"><i></i><i></i><i></i><span>Mesa de operações</span></div>
+
+  <header class="topo">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M11 5v22M21 4v21"/><rect class="v" x="7.5" y="10" width="7" height="11"/><rect class="r" x="17.5" y="8" width="7" height="12"/></svg>
+    <h1>Bata o CDI</h1>
+    <p id="qual"></p>
+    <div class="andamento">
+      <p id="trimestre"></p>
+      <ol id="trimestres" aria-hidden="true"></ol>
     </div>
-    <p id="qual" class="apagado"></p>
+    <p class="mercado" id="mercado"></p>
+    <button class="botao pequeno" data-acao="som">Ligar som</button>
+    <button class="botao pequeno" data-acao="abandona">Sair</button>
   </header>
 
-  <main class="largura">
-    <div class="mesa" id="mesa">
-      <section class="grafico" aria-label="Situação da mesa">
-        <dl class="placar" id="placar"></dl>
-        <svg id="grafico" role="img" aria-label="Capital ao longo da rodada"></svg>
-        <p id="legenda" class="apagado"></p>
-      </section>
-      <section id="painel" aria-live="polite"></section>
-    </div>
+  <div class="fita">
+    <b class="selo">Trimestres históricos</b>
+    <div class="trilho"><ul id="fita"></ul></div>
+  </div>
 
-    <section id="diario" aria-label="Diário da rodada" hidden>
-      <h3>Diário da rodada</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Trimestre</th>
-            <th>O que aconteceu</th>
-            <th>Alocação</th>
-            <th class="direita">Carteira</th>
-            <th class="direita">Passivo</th>
-            <th class="direita">Capital</th>
-          </tr>
-        </thead>
-        <tbody id="linhas"></tbody>
-      </table>
+  <main>
+    <!-- Entrada: o login do home broker -->
+    <section class="entrada" id="entrada">
+      <div class="saldo">
+        <p class="rotulo">Saldo para operar</p>
+        <p class="quantia"><small>R$</small> 100.000.000<small>,00</small></p>
+        <div class="balanca" style="--meu: 10%"></div>
+        <p class="partes"><span class="meu">R$ 10 milhões são seus</span><span class="divida">R$ 90 milhões são dívida a <span id="custo">CDI + 4%</span></span></p>
+        <p class="tese">Faça a carteira render mais do que a dívida custa por 12 trimestres tirados da história real. Se a sua parte zerar, a mesa quebra.</p>
+      </div>
+
+      <form class="painel acesso" id="acesso">
+        <h2>Entrar na mesa</h2>
+        <label class="campo"><span>Operador</span><input name="nome" type="text" maxlength="18" placeholder="Seu nome" autocomplete="off" spellcheck="false"></label>
+        <fieldset>
+          <legend>Quanto você paga pelo dinheiro</legend>
+          <div class="opcoes" id="dificuldades"></div>
+        </fieldset>
+        <button class="botao principal" data-acao="rodada-do-dia">Entrar no desafio do dia</button>
+        <button class="botao" type="button" data-acao="rodada-sorteada">Jogar uma partida livre</button>
+        <label class="chave"><input type="checkbox" name="som"> Ligar o som do pregão</label>
+      </form>
+
+      <div class="carreira">
+        <p>Seu cargo depende do lucro que vai para o bolso, em R$ milhões</p>
+        <ol class="escada" id="carreira"></ol>
+      </div>
+
+      <div class="roteiro">
+        <ol class="passos">
+          <li><b>1</b> Veja três cenários e a chance de cada um.</li>
+          <li><b>2</b> Divida os R$ 100 milhões entre bolsa, dólar, inflação e CDI.</li>
+          <li><b>3</b> Abra o pregão e descubra qual deles aconteceu.</li>
+        </ol>
+        <figure>
+          <figcaption>Bolsa contra o CDI nos <span id="quantos">62</span> trimestres do jogo, de 1929 a 2026</figcaption>
+          <div class="desenho"><svg id="historico" role="img" aria-label="Barras com o quanto a bolsa ganhou ou perdeu do CDI em cada trimestre"></svg></div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Terminal -->
+    <section class="mesa" id="mesa" hidden>
+      <section class="painel conta" aria-label="Sua conta">
+        <h2><span id="titular"></span><em id="cargo"></em></h2>
+        <div class="capital">
+          <p class="rotulo">Seu capital <span id="variacao"></span></p>
+          <p class="quantia"><small>R$</small> <span id="capital"></span></p>
+          <div class="balanca" id="balanca"></div>
+          <dl id="fatos"></dl>
+        </div>
+      </section>
+
+      <section class="painel grafico" aria-label="Gráfico do capital">
+        <h2>Capital por trimestre <em>em R$ milhões</em></h2>
+        <div class="desenho"><svg id="grafico" role="img" aria-label="Velas do capital, uma por trimestre"></svg></div>
+      </section>
+
+      <section class="painel" id="diario" aria-label="Extrato">
+        <h2>Extrato <em id="reforcos"></em></h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">O que aconteceu</th>
+              <th scope="col" class="so-no-fim">Alocação</th>
+              <th scope="col">Carteira</th>
+              <th scope="col">Dívida</th>
+              <th scope="col">Capital</th>
+            </tr>
+          </thead>
+          <tbody id="linhas"></tbody>
+        </table>
+      </section>
+
+      <div class="acao" id="painel" tabindex="-1"></div>
+      <p class="so-leitor" id="aviso" aria-live="polite"></p>
     </section>
   </main>
+</div>
 
-  <footer class="largura apagado">
-    <p>
-      <b>De onde vêm os números.</b>
-      Cada evento é um trimestre real, com os retornos mensais da época.
-      CDI, dólar e Ibovespa até agosto de 2019: Banco Central. Ibovespa depois disso e IMA-B: Mais Retorno.
-      Ouro (Banco Mundial) e petróleo Brent (EIA): médias mensais em dólar, convertidas para reais.
-      O IMA-B começa em 2004, então nos eventos anteriores a classe Inflação rende o CDI.
-      Em 1929, 1973 e 1987, a bolsa é o S&amp;P 500 da época (Robert Shiller), com média mensal, e o CDI é o de hoje.
-      Sem impostos nem custos de transação. Jogo educativo, não é recomendação de investimento.
-    </p>
-    <p>Feito por Diogo Domingos. <a href="https://github.com/diogoherculano06-collab/bata-o-cdi">Código no GitHub</a>.</p>
-  </footer>
+<footer>
+  <p>
+    <b>De onde vêm os números.</b>
+    Cada evento é um trimestre real, com os retornos mensais da época.
+    CDI, dólar e Ibovespa até agosto de 2019: Banco Central. Ibovespa depois disso e IMA-B: Mais Retorno.
+    Ouro (Banco Mundial) e petróleo Brent (EIA): médias mensais em dólar, convertidas para reais.
+    O IMA-B começa em 2004, então nos eventos anteriores a classe Inflação rende o CDI.
+    Em 1929, 1973 e 1987, a bolsa é o S&amp;P 500 da época (Robert Shiller), com média mensal, e o CDI é o de hoje.
+    Sem impostos nem custos de transação. Jogo educativo, não é recomendação de investimento.
+  </p>
+  <p>Feito por <a href="https://diogo-domingos.vercel.app">Diogo Domingos</a>. <a href="https://github.com/diogoherculano06-collab/bata-o-cdi">Código no GitHub</a>. A partida fica salva só neste navegador.</p>
+</footer>
+
 </body>
 </html>

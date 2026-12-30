@@ -4,16 +4,16 @@
 export const CAPITAL = 10; // capital do jogador, em R$ milhões
 export const DIVIDA = 90; // dinheiro captado a CDI + spread, em R$ milhões
 export const TRIMESTRES = 12;
-export const CUSTO_DO_PARECER = 0.5; // em R$ milhões
+export const CUSTO_DO_PARECER = 0.5; // relatório do research, em R$ milhões
 export const AJUDA_DA_LINHA = 5; // em R$ milhões
 
 export const CLASSES = [
-  { id: 'cdi', nome: 'CDI', detalhe: 'o que sobrar' },
-  { id: 'bolsa', nome: 'Bolsa', detalhe: 'Ibovespa' },
-  { id: 'dolar', nome: 'Dólar', detalhe: 'câmbio' },
-  { id: 'inflacao', nome: 'Inflação', detalhe: 'IMA-B' },
-  { id: 'ouro', nome: 'Ouro', detalhe: 'até 20%', limite: 20 },
-  { id: 'petroleo', nome: 'Petróleo', detalhe: 'até 20%', limite: 20 },
+  { id: 'cdi', nome: 'CDI' },
+  { id: 'bolsa', nome: 'Bolsa', codigo: 'IBOV' },
+  { id: 'dolar', nome: 'Dólar', codigo: 'USD' },
+  { id: 'inflacao', nome: 'Inflação', codigo: 'IMA-B' },
+  { id: 'ouro', nome: 'Ouro', codigo: 'XAU', limite: 20 }, // depende de recurso, e só até 20% da carteira
+  { id: 'petroleo', nome: 'Petróleo', codigo: 'BRENT', limite: 20 },
 ];
 
 export const DIFICULDADES = [
@@ -24,17 +24,28 @@ export const DIFICULDADES = [
 ];
 
 export const RECURSOS = {
-  research: { nome: 'Equipe de research', efeito: 'O parecer passa a ser de graça em todos os trimestres.' },
+  research: { nome: 'Equipe de research', efeito: 'O relatório que mostra o que ganha do CDI em cada cenário passa a sair de graça.' },
   cenario: { nome: 'Inteligência de mercado', efeito: 'Um cenário errado é descartado antes de cada decisão.' },
-  put: { nome: 'Put de Ibovespa', efeito: 'A perda da bolsa para em 8% no trimestre. Custa 0,5% da posição por trimestre.' },
-  stop: { nome: 'Stop de perda', efeito: 'Classe que cair mais de 5% em um mês vai para o CDI até o fim do trimestre.' },
-  linha: { nome: 'Linha de liquidez', efeito: 'Se o capital zerar, entram R$ 5 milhões. Vale uma vez.' },
-  socio: { nome: 'Novo sócio', efeito: 'O capital base sobe de R$ 10 para R$ 14 milhões.' },
-  renegocia: { nome: 'Renegociação da dívida', efeito: 'O spread cai 1 ponto até o fim da rodada.' },
+  put: { nome: 'Put de Ibovespa', efeito: 'Sua perda na bolsa para em 8% no trimestre. Custa 0,5% da posição por trimestre.' },
+  stop: { nome: 'Stop de perda', efeito: 'O que cair mais de 5% em um mês é vendido e fica no CDI até o fim do trimestre.' },
+  linha: { nome: 'Linha de liquidez', efeito: 'Se o seu capital zerar, a linha cobre o buraco e deixa R$ 5 milhões na mesa. Vale uma vez.' },
+  socio: { nome: 'Novo sócio', efeito: 'Entram R$ 4 milhões, e o capital base sobe de R$ 10 para R$ 14 milhões.' },
+  renegocia: { nome: 'Renegociação da dívida', efeito: 'O spread cai 1 ponto até o fim.' },
   ouro: { nome: 'Mesa de ouro', efeito: 'Libera o ouro, com até 20% da carteira.' },
   petroleo: { nome: 'Mesa de petróleo', efeito: 'Libera o petróleo, com até 20% da carteira.' },
   perf: { nome: 'Taxa de performance', efeito: 'Você recebe 20% a mais sobre tudo o que o capital ganhar no trimestre.' },
 };
+
+/** O cargo sai do lucro que já foi para o bolso, em R$ milhões. */
+export const CARGOS = [
+  { nome: 'Estagiário', minimo: 0 },
+  { nome: 'Analista', minimo: 3 },
+  { nome: 'Trader', minimo: 8 },
+  { nome: 'Trader sênior', minimo: 18 },
+  { nome: 'Gestor', minimo: 35 },
+  { nome: 'Sócio', minimo: 60 },
+  { nome: 'Lobo', minimo: 100 },
+];
 
 const soma = lista => lista.reduce((a, b) => a + b, 0);
 
@@ -92,14 +103,19 @@ export function spreadNoTrimestre(partida, recursos, t) {
   return partida.spread + Math.floor(t / 4) - (recursos.has('renegocia') ? 1 : 0);
 }
 
-/** Roda os três meses de um trimestre. `retornos` tem uma linha por classe, em fração. */
-function rodaTrimestre({ pesos, ativos, divida, retornos, spread, recursos, temLinha }) {
-  const inicio = ativos;
+/** Um trimestre da mesa: paga o relatório, roda os três meses e devolve o que aconteceu com cada posição. */
+function jogaTrimestre(mesa, { pesos, parecer }, evento, recursos, spread) {
+  const relatorio = parecer && !recursos.has('research') ? CUSTO_DO_PARECER : 0;
+  const inicio = { ativos: mesa.ativos - relatorio, divida: mesa.divida };
+  inicio.capital = inicio.ativos - inicio.divida;
+  inicio.posicoes = pesos.map(peso => (inicio.ativos * peso) / 100);
+
+  const retornos = CLASSES.map(c => evento.retornos[c.id].map(x => x / 100));
   const parou = CLASSES.map(() => false);
-  const capital = [];
-  let posicoes = pesos.map(peso => (inicio * peso) / 100);
+  const meses = []; // posições, dívida e capital no fim de cada mês
+  let { ativos, divida, posicoes } = inicio;
   let bolsa = 1;
-  let usouLinha = false;
+  let ajuda = 0;
   let quebrou = false;
 
   for (let mes = 0; mes < 3; mes++) {
@@ -107,27 +123,39 @@ function rodaTrimestre({ pesos, ativos, divida, retornos, spread, recursos, temL
     posicoes = posicoes.map((valor, i) => valor * (1 + (parou[i] ? cdi : retornos[i][mes])));
     bolsa *= 1 + retornos[1][mes];
     if (recursos.has('put') && !parou[1]) {
-      posicoes[1] = ((inicio * pesos[1]) / 100) * Math.max(bolsa - 0.005, 0.915);
+      posicoes[1] = inicio.posicoes[1] * Math.max(bolsa - 0.005, 0.915);
     }
     if (recursos.has('stop')) {
       retornos.forEach((r, i) => { if (i > 0 && r[mes] < -0.05) parou[i] = true; });
     }
 
-    divida *= (1 + cdi) * (1 + spread) ** (1 / 12);
+    divida *= (1 + cdi) * (1 + spread / 100) ** (1 / 12);
     ativos = soma(posicoes);
     if (ativos <= divida) {
-      if (!temLinha || usouLinha) {
+      if (!mesa.temLinha || ajuda) {
         quebrou = true;
-        capital.push(0);
+        meses.push({ posicoes, divida, ajuda, capital: 0 });
         break;
       }
-      usouLinha = true;
-      posicoes[0] += divida - ativos + AJUDA_DA_LINHA;
+      ajuda = divida - ativos + AJUDA_DA_LINHA;
+      posicoes[0] += ajuda;
       ativos = divida + AJUDA_DA_LINHA;
     }
-    capital.push(ativos - divida);
+    meses.push({ posicoes, divida, ajuda, capital: ativos - divida });
   }
-  return { ativos, divida, capital, usouLinha, quebrou };
+
+  let bonus = 0;
+  if (!quebrou && recursos.has('perf') && ativos - divida > inicio.capital) {
+    bonus = 0.2 * (ativos - divida - inicio.capital);
+    ativos += bonus;
+    meses.at(-1).capital = ativos - divida;
+  }
+  return {
+    inicio, meses, ativos, divida, relatorio, bonus, ajuda, quebrou,
+    capital: quebrou ? 0 : ativos - divida,
+    carteira: (soma(posicoes) - ajuda) / inicio.ativos - 1, // só o que os ativos renderam
+    passivo: divida / inicio.divida - 1,
+  };
 }
 
 /** Refaz a rodada inteira a partir da semente e das decisões tomadas até aqui. */
@@ -156,46 +184,47 @@ export function simula(partida, eventos) {
     }
     if (t === partida.trimestres.length || quebrouEm) break;
 
-    const { pesos, parecer } = partida.trimestres[t];
+    const decisao = partida.trimestres[t];
     const sorteio = rodada.trimestres[t];
     const evento = eventos[sorteio.cenarios[sorteio.saiu]];
     const capitalAntes = ativos - divida;
-    if (parecer && !recursos.has('research')) ativos -= CUSTO_DO_PARECER;
-
-    const inicio = { ativos, divida, capital: ativos - divida };
-    const r = rodaTrimestre({
-      pesos, ativos, divida, recursos, temLinha,
-      retornos: CLASSES.map(c => evento.retornos[c.id].map(x => x / 100)),
-      spread: spreadNoTrimestre(partida, recursos, t) / 100,
-    });
+    const r = jogaTrimestre({ ativos, divida, temLinha }, decisao, evento, recursos, spreadNoTrimestre(partida, recursos, t));
     ({ ativos, divida } = r);
-    if (r.usouLinha) temLinha = false;
+    if (r.ajuda) temLinha = false;
     if (r.quebrou) quebrouEm = t + 1;
+    curvas.at(-1).push(...r.meses.map(mes => mes.capital));
 
-    let capital = r.quebrou ? 0 : ativos - divida;
-    if (recursos.has('perf') && capital > inicio.capital) {
-      ativos += 0.2 * (capital - inicio.capital);
-      capital = ativos - divida;
-      r.capital[r.capital.length - 1] = capital;
-    }
-    curvas.at(-1).push(...r.capital);
-
-    const linha = {
-      t, evento, pesos, capitalAntes, capitalDepois: capital, usouLinha: r.usouLinha, distribuido: 0,
-      carteira: ativos / inicio.ativos - 1,
-      passivo: divida / inicio.divida - 1,
-    };
+    const linha = { ...r, t, evento, pesos: decisao.pesos, capitalAntes, capitalDepois: r.capital, distribuido: 0 };
     if (!quebrouEm && t % 4 === 3) { // fim de ano: distribui o que passou do capital base
-      linha.distribuido = Math.max(0, capital - capitalBase);
+      linha.distribuido = Math.max(0, r.capital - capitalBase);
       distribuido += linha.distribuido;
       divida = DIVIDA;
-      ativos = DIVIDA + Math.min(capitalBase, capital);
+      ativos = DIVIDA + Math.min(capitalBase, r.capital);
       if (t < TRIMESTRES - 1) curvas.push([ativos - divida]);
     }
     historico.push(linha);
   }
 
-  return { rodada, recursos, curvas, historico, distribuido, quebrouEm, capital: quebrouEm ? 0 : ativos - divida };
+  const capital = quebrouEm ? 0 : ativos - divida;
+  return { rodada, recursos, curvas, historico, distribuido, quebrouEm, ativos, divida, temLinha, capital };
+}
+
+/** Teste de estresse: em quais crises do baralho a mesa quebraria neste trimestre, com esta carteira? */
+export function testaCrises(partida, resultado, decisao, eventos) {
+  const { recursos } = resultado;
+  const spread = spreadNoTrimestre(partida, recursos, partida.trimestres.length);
+  return eventos.filter(evento => evento.crise)
+    .map(evento => ({ evento, quebra: jogaTrimestre(resultado, decisao, evento, recursos, spread).quebrou }));
+}
+
+/** Quantas vezes cada classe bateu o CDI, nas crises ou fora delas. Só conta trimestre em que ela tinha preço próprio. */
+export function vitoriasSobreCdi(eventos, crise) {
+  const doTipo = eventos.filter(evento => evento.crise === crise);
+  return CLASSES.map(({ id }) => {
+    const comPreco = doTipo.filter(({ retornos }) => retornos[id].some((r, mes) => r !== retornos.cdi[mes]));
+    const vitorias = comPreco.filter(({ retornos }) => acumula(retornos[id]) > acumula(retornos.cdi)).length;
+    return { vitorias, total: comPreco.length };
+  });
 }
 
 /** Em que ponto da rodada o jogador está. */
