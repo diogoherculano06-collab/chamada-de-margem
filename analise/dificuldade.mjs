@@ -1,7 +1,7 @@
 // Quantas rodadas cada tipo de jogador sobrevive? Usa o mesmo motor do jogo.
 // Rode com: node analise/dificuldade.mjs [rodadas por célula]
 import { readFileSync } from 'node:fs';
-import { CLASSES, DIFICULDADES, TRIMESTRES, acumula, simula } from '../site/motor.js';
+import { CLASSES, DIFICULDADES, TRIMESTRES, acumula, simula, vitoriasSobreCdi } from '../site/motor.js';
 
 const EVENTOS = JSON.parse(readFileSync(new URL('../site/eventos.json', import.meta.url)));
 const RODADAS = Number(process.argv[2] ?? 1500);
@@ -12,9 +12,14 @@ const SINAIS = EVENTOS.map(e => CLASSES.map(c => {
   return excesso >= 0.03 ? 1 : excesso <= -0.03 ? -1 : 0;
 }));
 
+// Fração de vitórias de cada classe sobre o CDI, como a tela mostra: nas crises e fora delas
+const [NAS_CRISES, FORA_DELAS] = [true, false].map(crise =>
+  vitoriasSobreCdi(EVENTOS, crise).map(({ vitorias, total }) => vitorias / total));
+
 /** Aposta `aposta`% na classe com melhor chance de bater o CDI e deixa o resto no caixa.
- *  `memoria` é a probabilidade de lembrar o que cada classe fez em cada evento. */
-function decide({ aposta, memoria, compraParecer }, sorteio, resultado) {
+ *  `memoria` é a probabilidade de lembrar o que cada classe fez em cada evento.
+ *  Quem segue a tela ignora os cenários e escolhe a classe que mais venceu o CDI naquele tipo de trimestre. */
+function decide({ aposta, memoria, compraParecer, segueTela }, sorteio, resultado) {
   const { recursos, capital } = resultado;
   const parecer = compraParecer && !recursos.has('research') && capital > 0.8;
   const ve = parecer || recursos.has('research');
@@ -23,6 +28,7 @@ function decide({ aposta, memoria, compraParecer }, sorteio, resultado) {
 
   const notas = CLASSES.map((classe, i) => {
     if (i === 0 || (classe.limite && !recursos.has(classe.id))) return -Infinity;
+    if (segueTela) return (sorteio.crise ? NAS_CRISES : FORA_DELAS)[i];
     return sorteio.cenarios.reduce((nota, carta, j) =>
       nota + (chances[j] / total) * (ve || Math.random() < memoria ? SINAIS[carta][i] : 0), 0);
   });
@@ -54,7 +60,8 @@ const JOGADORES = {
   'Só CDI': { aposta: 0, memoria: 0 },
   'Lembra 30% da história': { aposta: 30, memoria: 0.3 },
   'Lembra 70% da história': { aposta: 30, memoria: 0.7 },
-  'Compra o parecer sempre': { aposta: 30, memoria: 0, compraParecer: true },
+  'Segue o histórico que a tela mostra': { aposta: 30, memoria: 0, segueTela: true },
+  'Compra o relatório sempre': { aposta: 30, memoria: 0, compraParecer: true },
 };
 
 console.log(`| Jogador | ${DIFICULDADES.map(d => `CDI + ${d.spread}%`).join(' | ')} |`);

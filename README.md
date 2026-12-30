@@ -1,19 +1,26 @@
 # Bata o CDI
 
-Um roguelike de mercado financeiro. Você capta dinheiro pagando CDI + spread, monta a carteira a cada trimestre e tenta sobreviver a 12 trimestres tirados da história, como a crise imobiliária de 2008, a pandemia e cinco choques do petróleo.
+Um home broker com crises de verdade. Você entra na mesa com R$ 100 milhões, dos quais 90 são dívida a CDI + spread, monta a carteira a cada trimestre e tenta sobreviver a 12 trimestres tirados da história, como a crise imobiliária de 2008, a pandemia e os choques do petróleo.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/tela-escura.png">
-  <img src="docs/tela-clara.png" alt="Rodada no trimestre 10: o capital quase zera na crise do petróleo de 1973 e termina o ano com R$ 13,4 milhões de lucro distribuído.">
-</picture>
+**Jogue em [bata-o-cdi-diogo.vercel.app](https://bata-o-cdi-diogo.vercel.app)**, no computador ou no celular, sem cadastro.
+
+![Terminal no meio de uma partida: a crise de 2008 aconteceu, o dólar e o ouro subiram e o trimestre fechou com ganho de R$ 22,9 milhões.](docs/pregao.png)
 
 ## Como funciona
 
-- **A dificuldade é o spread.** Você entra com R$ 10 milhões, capta R$ 90 milhões a CDI + 2%, 4%, 6% ou 8% e investe tudo. Se o capital zerar, a rodada acaba.
-- **Os eventos são reais.** Cada um dos 62 eventos do baralho é um trimestre da história, com os retornos mensais de CDI, bolsa, dólar, inflação, ouro e petróleo. Destes, 22 são crises.
-- **A decisão vem antes da notícia.** A cada trimestre aparecem três cenários com probabilidades, e só um acontece. O último do ano é sempre uma crise.
-- **O jogo aperta a cada ano.** O lucro é distribuído, o spread sobe 1 ponto e você escolhe um recurso, como put de Ibovespa, linha de liquidez ou mesa de petróleo.
-- **A rodada do dia é igual para todos.** O sorteio inteiro sai de uma semente.
+1. **Veja os cenários.** A cada trimestre aparecem três, com a chance de cada um. O último do ano é sempre de crise.
+2. **Monte a carteira.** Bolsa, dólar, inflação e CDI, mais ouro e petróleo para quem contratar as mesas deles. A tela mostra quantas vezes cada classe venceu o CDI e em quantas das 22 crises do jogo a carteira quebraria.
+3. **Abra o pregão.** Um dos cenários acontece, os três meses correm na tela e a nota mostra o ganho de cada posição e o custo da dívida.
+
+O resto da mecânica:
+
+- **A dificuldade é o spread.** O dinheiro custa CDI + 2%, 4%, 6% ou 8% ao ano, e sobe 1 ponto por ano. Se o seu capital zerar, a mesa quebra.
+- **Os eventos são reais.** Cada um dos 62 é um trimestre da história, com os retornos mensais de seis classes.
+- **No fim do ano, o lucro vai para o bolso** e você escolhe um reforço, como put de Ibovespa, linha de liquidez ou mesa de petróleo.
+- **O cargo sai do lucro no bolso**, de Estagiário a Lobo, que exige R$ 100 milhões.
+- **O desafio do dia é igual para todos.** O sorteio inteiro sai de uma semente.
+
+![Tela de montar a carteira em um trimestre de crise, com cenários, posições e teste de estresse.](docs/carteira.png)
 
 ## A conta
 
@@ -26,18 +33,32 @@ dívida   = dívida × (1 + CDI) × (1 + spread)^(1/12)
 
 A CDI + 4%, só o spread custa R$ 0,9 milhão por trimestre, ou 9% do capital inicial. Quem fica parado no caixa sobrevive a um spread baixo, mas sem lucro, e a CDI + 8% quebra sempre.
 
-A tabela mostra quantas rodadas cada tipo de jogador sobrevive, em 10 mil simulações por célula com o mesmo motor do jogo (`node analise/dificuldade.mjs 10000`):
+A tabela mostra quantas partidas cada tipo de jogador sobrevive, em 10 mil simulações por célula com o mesmo motor do jogo (`node analise/dificuldade.mjs 10000`). Fora o primeiro, todos aplicam 30% da carteira na classe que preferem:
 
 | Jogador | CDI + 2% | CDI + 4% | CDI + 6% | CDI + 8% |
 |---|---:|---:|---:|---:|
-| Fica só no CDI | 100% | 59% | 8% | 0% |
-| Lembra 30% da história | 95% | 88% | 72% | 49% |
-| Lembra 70% da história | 96% | 92% | 85% | 71% |
-| Compra o parecer sempre | 94% | 89% | 79% | 62% |
+| Fica só no CDI | 100% | 60% | 8% | 0% |
+| Lembra 30% da história | 95% | 88% | 72% | 50% |
+| Lembra 70% da história | 96% | 93% | 85% | 71% |
+| Segue o histórico que a tela mostra | 81% | 73% | 61% | 47% |
+| Compra o relatório sempre | 94% | 89% | 79% | 63% |
 
 ## Como os números são conferidos
 
-As regras existem duas vezes: em JavaScript, em `site/motor.js`, e em Python, em `tests/regras.py`, escritas de forma independente. Os testes jogam 24 rodadas inteiras no navegador, em três tamanhos de tela, e comparam o capital de cada trimestre com a segunda versão.
+As regras existem duas vezes: em JavaScript, em `site/motor.js`, e em Python, em `tests/regras.py`, escritas de forma independente. Os testes jogam 24 partidas inteiras no navegador, em três tamanhos de tela, e comparam com a segunda versão o capital de cada trimestre e o teste de estresse de cada carteira. Também conferem se os ganhos da nota somam o resultado.
+
+## Arquivos
+
+| Arquivo | Conteúdo |
+|---|---|
+| `site/motor.js` | Regras do jogo, sem nada de tela |
+| `site/tela.js` | Estado, fases e pregão animado |
+| `site/graficos.js`, `site/formatos.js`, `site/som.js` | Velas em SVG, números no padrão brasileiro e sons sintetizados |
+| `site/eventos.json` | Os 62 trimestres, com retornos mensais |
+| `analise/` | Simulação de dificuldade |
+| `clone/` | Clone de multimercado, em construção |
+
+É HTML, CSS e JavaScript sem biblioteca nem etapa de build.
 
 ## Dados
 
@@ -50,6 +71,8 @@ As regras existem duas vezes: em JavaScript, em `site/motor.js`, e em Python, em
 | S&P 500 de 1929, 1973 e 1987 | Robert Shiller, média mensal |
 
 O IMA-B começa em 2004, então nos eventos anteriores a classe Inflação rende o CDI. Os eventos de 1929, 1973 e 1987 são adaptados: a bolsa é o S&P 500 e o CDI é o de hoje. O jogo ignora impostos e custos de transação.
+
+As fontes Archivo e JetBrains Mono têm licença SIL Open Font.
 
 ## Clone de multimercado (em construção)
 
@@ -67,4 +90,4 @@ pytest
 
 ## Autor
 
-Diogo Domingos
+[Diogo Domingos](https://diogo-domingos.vercel.app)
