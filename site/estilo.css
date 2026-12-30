@@ -123,7 +123,7 @@ h2 b, .passos b, .gatilho b { flex: none; display: inline-grid; place-items: cen
 /* ---------- Entrada */
 .entrada { display: grid; grid-template: "saldo acesso" auto "roteiro acesso" 1fr "roteiro carreira" auto / minmax(0, 1.42fr) minmax(0, 1fr); gap: 22px 32px; padding: 24px 26px 26px; }
 .saldo { grid-area: saldo; container-type: inline-size; }
-.saldo .quantia { margin: 2px 0 14px -0.02em; font-size: clamp(28px, 9.9cqi, 66px); letter-spacing: -0.02em; }
+.saldo .quantia { margin: 2px 0 14px -0.02em; font-size: 40px; font-size: clamp(28px, 9.9cqi, 66px); letter-spacing: -0.02em; }
 .partes { display: flex; flex-wrap: wrap; gap: 2px 20px; justify-content: space-between; margin-top: 8px; font-weight: 600; }
 .partes > span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 2px; background: var(--divida); }
 .partes > .meu::before { background: var(--amarelo); }
@@ -132,7 +132,7 @@ h2 b, .passos b, .gatilho b { flex: none; display: inline-grid; place-items: cen
 .acesso { grid-area: acesso; align-self: start; padding: 0 16px 14px; box-shadow: 0 18px 34px rgb(0 0 0 / 0.55); }
 .acesso > h2 { margin: 0 -16px 14px; }
 .campo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; margin-bottom: 14px; color: var(--apagado); }
-.campo input { height: 42px; padding: 0 12px; border: 1px solid var(--borda); border-radius: 6px; background: #0b1217; color: var(--tinta); font-weight: 600; }
+.campo input { height: 42px; padding: 0 12px; border: 1px solid var(--borda); border-radius: 6px; background: #0b1217; color: var(--tinta); font-size: 16px; font-weight: 600; } /* menos de 16px faz o iPhone dar zoom */
 .campo input::placeholder { color: #71848e; font-weight: 400; }
 legend { padding: 0; color: var(--apagado); }
 .opcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 7px 0 14px; }
@@ -334,6 +334,7 @@ input[type="range"]::-moz-range-thumb { width: 13px; height: 21px; border: 0; bo
   .mercado { min-width: 0; margin-left: auto; }
   .mercado span { display: none; }
   .mercado::first-letter { text-transform: uppercase; }
+  .topo:has([data-confirma]) [data-acao="som"] { display: none; } /* "Sair mesmo?" cresce sem sair do lugar */
 
   .mesa, .mesa[data-fase="fim"] { grid-template: "conta" "acao" "grafico" "diario" / minmax(0, 1fr); padding: 8px; gap: 8px; }
   .conta { position: sticky; top: 0; z-index: 3; box-shadow: 0 10px 18px rgb(0 0 0 / 0.5); }
@@ -378,7 +379,11 @@ input[type="range"]::-moz-range-thumb { width: 13px; height: 21px; border: 0; bo
   .mesa:not([data-fase="fim"]) #diario :is(th, td):nth-child(4) { display: none; }
   .topo .mercado { display: none; }
   .topo .pequeno { padding-inline: 10px; }
-  [data-acao="som"] { margin-left: auto; }
+  [data-acao="som"], [data-confirma] { margin-left: auto; }
+}
+@media (max-width: 359px) {
+  h1 { font-size: 14px; }
+  .topo .pequeno { padding-inline: 8px; font-size: 13px; }
 }
 @media (min-width: 1240px) and (max-width: 1330px) {
   #para-aplicar { display: none; }
