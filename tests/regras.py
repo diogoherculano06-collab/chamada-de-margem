@@ -3,6 +3,7 @@
 Serve de prova real: se as duas versões chegam ao mesmo capital, a conta está certa.
 """
 import json
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -58,60 +59,85 @@ def eventos_da_rodada(semente):
     return saida
 
 
+@dataclass
+class Mesa:
+    """Como a mesa está entre um trimestre e outro, em R$ milhões."""
+
+    ativos: float = 100.0
+    divida: float = 90.0
+    base: float = 10.0
+    distribuido: float = 0.0
+    recursos: set = field(default_factory=set)
+    linha: bool = False
+
+
+def _spread(partida, mesa, t):
+    return (partida["spread"] + t // 4 - ("renegocia" in mesa.recursos)) / 100
+
+
+def _trimestre(mesa, decisao, evento, spread):
+    """Três meses de mercado. Devolve (ativos, dívida, usou a linha de liquidez, quebrou)."""
+    retornos = np.array([evento["retornos"][c] for c in CLASSES]) / 100
+    pesos = np.array(decisao["pesos"]) / 100
+    inicio = mesa.ativos - (0.5 if decisao["parecer"] and "research" not in mesa.recursos else 0)
+    capital_inicial = inicio - mesa.divida
+    divida, bolsa, ajuda = mesa.divida, 1.0, 0.0
+    fator = np.ones(6)  # quanto virou cada real aplicado na classe
+    no_cdi = np.zeros(6, bool)  # classes que o stop mandou para o CDI
+
+    for mes in range(3):
+        cdi = retornos[0, mes]
+        fator *= 1 + np.where(no_cdi, cdi, retornos[:, mes])
+        bolsa *= 1 + retornos[1, mes]
+        if "put" in mesa.recursos and not no_cdi[1]:
+            fator[1] = max(bolsa - 0.005, 0.915)
+        if "stop" in mesa.recursos:
+            no_cdi[1:] |= retornos[1:, mes] < -0.05
+        ajuda *= 1 + cdi
+        divida *= (1 + cdi) * (1 + spread) ** (1 / 12)
+        ativos = inicio * (pesos @ fator) + ajuda
+        if ativos <= divida:
+            if not mesa.linha or ajuda:
+                return ativos, divida, bool(ajuda), True
+            ajuda += divida - ativos + 5
+            ativos = divida + 5
+
+    ganho = ativos - divida - capital_inicial
+    if "perf" in mesa.recursos and ganho > 0:
+        ativos += 0.2 * ganho
+    return ativos, divida, bool(ajuda), False
+
+
 def joga(partida):
-    """Refaz a partida. Devolve (lucro distribuído, capital no fim de cada trimestre, trimestre da quebra ou 0)."""
+    """Refaz a partida. Devolve (mesa, capital no fim de cada trimestre, trimestre da quebra ou 0)."""
     eventos = eventos_da_rodada(partida["semente"])
-    recursos = set()
-    base, ativos, divida, distribuido = 10.0, 100.0, 90.0, 0.0
-    linha_disponivel = False
-    capitais = []
+    mesa, capitais = Mesa(), []
 
-    for t, decisao in enumerate(partida["trimestres"]):
-        if t % 4 == 0:
+    for t in range(len(partida["trimestres"]) + 1):
+        if t % 4 == 0 and t // 4 < len(partida["recursos"]):
             novo = partida["recursos"][t // 4]
-            recursos.add(novo)
-            linha_disponivel = linha_disponivel or novo == "linha"
+            mesa.recursos.add(novo)
+            mesa.linha = mesa.linha or novo == "linha"
             if novo == "socio":
-                base += 4
-                ativos += 4
+                mesa.base += 4
+                mesa.ativos += 4
+        if t == len(partida["trimestres"]):
+            break
 
-        spread = (partida["spread"] + t // 4 - ("renegocia" in recursos)) / 100
-        retornos = np.array([eventos[t]["retornos"][c] for c in CLASSES]) / 100
-        if decisao["parecer"] and "research" not in recursos:
-            ativos -= 0.5
-
-        inicio, capital_inicial = ativos, ativos - divida
-        pesos = np.array(decisao["pesos"]) / 100
-        fator = np.ones(6)  # quanto virou cada real aplicado na classe
-        no_cdi = np.zeros(6, bool)  # classes que o stop mandou para o CDI
-        bolsa, ajuda, quebrou = 1.0, 0.0, False
-
-        for mes in range(3):
-            cdi = retornos[0, mes]
-            fator *= 1 + np.where(no_cdi, cdi, retornos[:, mes])
-            bolsa *= 1 + retornos[1, mes]
-            if "put" in recursos and not no_cdi[1]:
-                fator[1] = max(bolsa - 0.005, 0.915)
-            if "stop" in recursos:
-                no_cdi[1:] |= retornos[1:, mes] < -0.05
-            ajuda *= 1 + cdi
-            divida *= (1 + cdi) * (1 + spread) ** (1 / 12)
-            ativos = inicio * (pesos @ fator) + ajuda
-            if ativos <= divida:
-                if not linha_disponivel:
-                    quebrou = True
-                    break
-                linha_disponivel = False
-                ajuda += divida - ativos + 5
-                ativos = divida + 5
-
+        ativos, divida, usou, quebrou = _trimestre(mesa, partida["trimestres"][t], eventos[t], _spread(partida, mesa, t))
         if quebrou:
-            return distribuido, capitais + [0.0], t + 1
-        ganho = ativos - divida - capital_inicial
-        if "perf" in recursos and ganho > 0:
-            ativos += 0.2 * ganho
+            return mesa, capitais + [0.0], t + 1
+        mesa.linha = mesa.linha and not usou
         capitais.append(ativos - divida)
-        if t % 4 == 3:  # fim de ano: o que passa do capital base é distribuído
-            distribuido += max(0.0, capitais[-1] - base)
-            ativos, divida = 90 + min(base, capitais[-1]), 90.0
-    return distribuido, capitais, 0
+        if t % 4 == 3:  # fim de ano: o que passa do capital base vai para o bolso
+            mesa.distribuido += max(0.0, capitais[-1] - mesa.base)
+            ativos, divida = 90 + min(mesa.base, capitais[-1]), 90.0
+        mesa.ativos, mesa.divida = ativos, divida
+    return mesa, capitais, 0
+
+
+def crises_que_quebram(estado):
+    """Para cada crise do baralho: a mesa quebraria no próximo trimestre com a carteira do estado?"""
+    mesa = joga(estado["partida"])[0]
+    spread = _spread(estado["partida"], mesa, len(estado["partida"]["trimestres"]))
+    return [_trimestre(mesa, estado, e, spread)[3] for e in EVENTOS if e["crise"]]
