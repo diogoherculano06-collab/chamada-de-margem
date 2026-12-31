@@ -10,7 +10,7 @@ import { toca } from './som.js';
 const EVENTOS = await fetch('eventos.json').then(resposta => resposta.json());
 const VITORIAS = { crise: vitoriasSobreCdi(EVENTOS, true), comum: vitoriasSobreCdi(EVENTOS, false) };
 const DIA_1 = new Date(2026, 11, 30);
-const CHAVE = 'bata-o-cdi:v4';
+const CHAVE = 'chamada-de-margem:v1';
 const SO_CDI = [100, 0, 0, 0, 0, 0];
 const PASSO = 5; // cada ordem move 5% da carteira
 const MES_NA_TELA = 850; // duração de um mês de pregão, em milissegundos
@@ -491,7 +491,7 @@ function mostraMes(resultado, mes) {
   $('.total td').textContent = ganho(variacao);
   $('.total td').className = cor(variacao);
   $('#mes').textContent = fim ? evento.periodo : mesDoEvento(evento, k);
-  $('#rotulo-do-placar').textContent = fim ? 'Resultado do trimestre' : `${k + 1}º mês de pregão`;
+  $('#rotulo-do-placar').textContent = !fim ? `${k + 1}º mês de pregão` : capital ? 'Resultado do trimestre' : 'Chamada de margem';
   $('#resultado').textContent = capital ? ganhoEmReais(variacao) : 'A mesa quebrou';
   $('#resultado').className = `quantia ${cor(variacao)} ${capital ? '' : 'quebra'}`;
   $('#comparacao').textContent = fim ? `A carteira rendeu ${porcento(nota.carteira)} e a dívida custou ${porcento(nota.passivo)}.` : '\u00a0';
@@ -599,7 +599,7 @@ function textoDoResultado() {
   const crises = historico.filter(q => q.t % 4 === 3).map(q => `${q.evento.nome} (${q.evento.ano})`);
   const publico = location.hostname.endsWith('.vercel.app');
   return [
-    `Bata o CDI, ${nomeDaPartida(partida).toLowerCase()}`,
+    `Chamada de Margem, ${nomeDaPartida(partida).toLowerCase()}`,
     `Saí como ${CARGOS[posicaoNaCarreira(distribuido)].nome}, com ${milhoes(distribuido)} no bolso`,
     quebrouEm
       ? `Entrei a CDI + ${partida.spread}% e quebrei no trimestre ${quebrouEm}: ${titulo(historico.at(-1).evento)}`

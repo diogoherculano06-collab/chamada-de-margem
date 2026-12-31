@@ -44,7 +44,7 @@ def valor(texto):
 
 
 def estado_salvo(pagina):
-    return json.loads(pagina.evaluate("localStorage.getItem('bata-o-cdi:v4')"))
+    return json.loads(pagina.evaluate("localStorage.getItem('chamada-de-margem:v1')"))
 
 
 def monta_carteira(pagina, acaso, peso_maximo):

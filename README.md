@@ -1,8 +1,8 @@
-# Bata o CDI
+# Chamada de Margem
 
-Um home broker com crises de verdade. Você entra na mesa com R$ 100 milhões, dos quais 90 são dívida a CDI + spread, monta a carteira a cada trimestre e tenta sobreviver a 12 trimestres tirados da história, como a crise imobiliária de 2008, a pandemia e os choques do petróleo.
+Um home broker com crises de verdade. Você entra na mesa com R$ 100 milhões, dos quais 90 são dívida a CDI + spread, monta a carteira a cada trimestre e tenta sobreviver a 12 trimestres tirados da história, como a crise imobiliária de 2008, a pandemia e os choques do petróleo. O nome vem do aviso que uma mesa alavancada recebe quando o capital está acabando.
 
-**Jogue em [bata-o-cdi-diogo.vercel.app](https://bata-o-cdi-diogo.vercel.app)**, no computador ou no celular, sem cadastro.
+**Jogue em [chamada-de-margem.vercel.app](https://chamada-de-margem.vercel.app)**, no computador ou no celular, sem cadastro.
 
 ![Terminal no meio de uma partida: a crise de 2008 aconteceu, o dólar e o ouro subiram e o trimestre fechou com ganho de R$ 22,9 milhões.](docs/pregao.png)
 
